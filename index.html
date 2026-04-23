@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#C0392B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>OrientAide</title>
+<style>
+:root {
+  --red: #C0392B; --red2: #E74C3C; --navy: #1B2A4A;
+  --white: #fff; --bg: #F4F6F8; --card: #fff;
+  --text: #222; --muted: #888; --border: #E0E0E0;
+  --green: #27AE60; --orange: #E67E22; --blue: #2980B9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; font-family: -apple-system, 'Segoe UI', Arial, sans-serif; background: var(--bg); }
+
+/* ── APP SHELL ── */
+#app { height: 100vh; display: flex; flex-direction: column; overflow: hidden; max-width: 430px; margin: 0 auto; background: var(--bg); box-shadow: 0 0 30px rgba(0,0,0,.15); position: relative; }
+.screen { flex: 1; overflow-y: auto; display: none; flex-direction: column; }
+.screen.active { display: flex; }
+.scroll-content { flex: 1; overflow-y: auto; padding-bottom: 70px; }
+
+/* ── STATUS BAR ── */
+.status-bar { background: var(--navy); color: #fff; font-size: 12px; font-weight: 600; padding: 6px 16px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+
+/* ── TOP NAV ── */
+.top-nav { background: var(--red); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.top-nav .back-btn { font-size: 20px; cursor: pointer; padding: 0 4px; }
+.top-nav h1 { font-size: 17px; font-weight: 700; flex: 1; }
+.top-nav .action { font-size: 22px; cursor: pointer; }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav { background: #fff; border-top: 1px solid var(--border); display: flex; flex-shrink: 0; box-shadow: 0 -2px 8px rgba(0,0,0,.06); }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 0 6px; cursor: pointer; color: var(--muted); font-size: 10px; gap: 2px; transition: color .2s; border: none; background: none; }
+.nav-item.active, .nav-item:hover { color: var(--red); }
+.nav-item .icon { font-size: 22px; }
+
+/* ── SPLASH / LOGIN ── */
+#splash { background: linear-gradient(160deg, var(--navy) 0%, #0d1f3c 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.splash-logo { width: 80px; height: 80px; background: var(--red); border-radius: 22px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(192,57,43,.5); }
+.splash-brand { font-size: 32px; font-weight: 800; color: #fff; letter-spacing: -1px; margin-bottom: 4px; }
+.splash-brand span { color: var(--red); }
+.splash-slogan { font-size: 13px; color: rgba(255,255,255,.55); font-style: italic; margin-bottom: 48px; }
+.role-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; width: 100%; padding: 0 24px; margin-bottom: 20px; }
+.role-card { background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.15); border-radius: 16px; padding: 20px 10px; cursor: pointer; text-align: center; transition: all .2s; }
+.role-card:hover, .role-card.selected { background: rgba(255,255,255,.14); border-color: var(--red); transform: translateY(-2px); }
+.role-card .ricon { font-size: 28px; margin-bottom: 6px; }
+.role-card .rname { font-size: 11px; color: #fff; font-weight: 600; }
+.splash-sub { font-size: 12px; color: rgba(255,255,255,.4); margin-bottom: 32px; }
+
+/* ── FORMS ── */
+.form-screen { background: var(--navy); flex: 1; overflow-y: auto; padding: 0; }
+.form-header { background: var(--red); padding: 20px 20px 28px; }
+.form-header h2 { color: #fff; font-size: 22px; font-weight: 700; }
+.form-header p { color: rgba(255,255,255,.7); font-size: 13px; margin-top: 4px; }
+.form-body { background: var(--bg); border-radius: 24px 24px 0 0; margin-top: -16px; padding: 24px 20px 40px; min-height: 100%; }
+.field { margin-bottom: 16px; }
+.field label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; display: block; }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 13px 14px; border: 1.5px solid var(--border);
+  border-radius: 10px; font-size: 14px; background: #fff; color: var(--text);
+  outline: none; transition: border-color .2s;
+  -webkit-appearance: none; appearance: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--red); }
+.field textarea { min-height: 80px; resize: none; }
+.btn { width: 100%; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; transition: all .15s; }
+.btn-primary { background: var(--red); color: #fff; }
+.btn-primary:active { transform: scale(.98); background: var(--red2); }
+.btn-outline { background: transparent; color: var(--red); border: 2px solid var(--red); margin-top: 10px; }
+.btn-outline:active { background: #FFF0EE; }
+.btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 8px; width: auto; }
+.btn-green  { background: var(--green);  color: #fff; }
+.btn-danger { background: #E74C3C; color: #fff; }
+.btn-navy   { background: var(--navy); color: #fff; }
+.form-switch { text-align: center; margin-top: 14px; font-size: 13px; color: var(--muted); }
+.form-switch a { color: var(--red); font-weight: 600; cursor: pointer; text-decoration: none; }
+
+/* ── DASHBOARD ── */
+.hero-card { background: linear-gradient(135deg, var(--red), var(--navy)); margin: 0; padding: 22px 20px; color: #fff; position: relative; overflow: hidden; flex-shrink: 0; }
+.hero-card::after { content: ''; position: absolute; top: -30px; right: -30px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.07); }
+.hero-avatar { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+.hero-name { font-size: 18px; font-weight: 700; }
+.hero-sub  { font-size: 12px; color: rgba(255,255,255,.7); margin-top: 2px; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 700; margin-top: 8px; }
+.badge-pending  { background: rgba(255,255,255,.2); color: #fff; }
+.badge-approved { background: var(--green); color: #fff; }
+.badge-rejected { background: #E74C3C; color: #fff; }
+
+/* ── STATS ROW ── */
+.stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 14px 16px 6px; }
+.stat-card { background: #fff; border-radius: 14px; padding: 12px 10px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+.stat-card .sn { font-size: 22px; font-weight: 800; color: var(--red); }
+.stat-card .sl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+/* ── CARDS ── */
+.section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; padding: 14px 16px 6px; }
+.card { background: #fff; border-radius: 14px; padding: 14px; margin: 0 16px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+.card-row { display: flex; align-items: center; gap: 12px; }
+.card-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.ci-red    { background: #FFF0EE; }
+.ci-blue   { background: #EBF0F7; }
+.ci-green  { background: #EAFAF1; }
+.ci-orange { background: #FEF9E7; }
+.ci-purple { background: #F5EEF8; }
+.card-info { flex: 1; min-width: 0; }
+.card-title { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-sub   { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.card-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.chip { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+.chip-red    { background: #FFF0EE; color: var(--red); }
+.chip-green  { background: #EAFAF1; color: var(--green); }
+.chip-blue   { background: #EBF0F7; color: var(--blue); }
+.chip-orange { background: #FEF9E7; color: var(--orange); }
+
+/* ── TEST ── */
+.test-header { padding: 20px 16px 0; }
+.progress-bar { background: var(--border); border-radius: 4px; height: 6px; margin: 16px 16px 0; }
+.progress-fill { height: 6px; border-radius: 4px; background: var(--red); transition: width .4s; }
+.question-card { background: #fff; border-radius: 18px; margin: 14px 16px; padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,.07); }
+.question-text { font-size: 16px; font-weight: 700; color: var(--navy); line-height: 1.4; margin-bottom: 18px; }
+.option { border: 2px solid var(--border); border-radius: 12px; padding: 13px 14px; margin-bottom: 10px; cursor: pointer; font-size: 14px; color: var(--text); transition: all .15s; display: flex; align-items: center; gap: 10px; }
+.option:hover { border-color: var(--red); background: #FFF8F7; }
+.option.selected { border-color: var(--red); background: #FFF0EE; color: var(--red); font-weight: 600; }
+.option-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; transition: all .15s; }
+.option.selected .option-dot { border-color: var(--red); background: var(--red); }
+.test-nav { display: flex; gap: 10px; padding: 0 16px 16px; }
+
+/* ── RESULTS ── */
+.result-hero { background: linear-gradient(135deg, var(--red), var(--navy)); padding: 30px 20px; text-align: center; color: #fff; }
+.result-badge { font-size: 48px; margin-bottom: 12px; }
+.result-title { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+.result-sub { font-size: 13px; color: rgba(255,255,255,.7); }
+.score-bar { margin: 0 16px 10px; }
+.score-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.score-track { background: var(--border); border-radius: 4px; height: 8px; }
+.score-fill { height: 8px; border-radius: 4px; background: var(--red); transition: width .8s ease-out; }
+.reco-tag { display: inline-block; background: #FFF0EE; color: var(--red); border: 1.5px solid #FADADD; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin: 3px; }
+
+/* ── ADMIN TABLE ── */
+.admin-tab { display: flex; background: #fff; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.admin-tab-item { flex: 1; padding: 12px; text-align: center; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2.5px solid transparent; transition: all .2s; }
+.admin-tab-item.active { color: var(--red); border-color: var(--red); }
+.user-row { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #F5F5F5; background: #fff; }
+.user-av { width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-size: 13px; font-weight: 700; color: var(--text); }
+.user-detail { font-size: 11px; color: var(--muted); }
+.user-actions { display: flex; gap: 4px; }
+
+/* ── TOAST ── */
+.toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--navy); color: #fff; padding: 10px 20px; border-radius: 24px; font-size: 13px; font-weight: 600; z-index: 9999; transition: transform .3s, opacity .3s; opacity: 0; white-space: nowrap; }
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* ── MODAL ── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1000; display: none; align-items: flex-end; }
+.modal-overlay.open { display: flex; }
+.modal-box { background: var(--bg); border-radius: 24px 24px 0 0; width: 100%; max-width: 430px; margin: 0 auto; padding: 24px 20px; max-height: 80vh; overflow-y: auto; }
+.modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 18px; }
+.modal-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 16px; }
+
+/* ── EMPTY ── */
+.empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+.empty .eicon { font-size: 48px; margin-bottom: 12px; }
+.empty p { font-size: 14px; }
+
+/* ── UTIL ── */
+.divider { height: 1px; background: var(--border); margin: 0 16px; }
+.mt8 { margin-top: 8px; }
+.mt12 { margin-top: 12px; }
+.full-width { margin: 0 16px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ══════════════════════════════════════════
+       SPLASH / ACCUEIL
+  ══════════════════════════════════════════ -->
+  <div id="splash" class="screen active" style="overflow-y:auto; padding: 40px 0 32px;">
+    <div class="status-bar" style="background:transparent; position:absolute; top:0; left:0; right:0;">
+      <span>9:41</span><span>●●●</span>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:center; padding: 60px 0 0; flex:1;">
+      <div class="splash-logo">
+        <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+          <path d="M22 6L6 15l16 9 16-9L22 6z" fill="white" opacity=".95"/>
+          <path d="M6 29l16 9 16-9" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M38 15v10" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="38" cy="26" r="2.5" fill="white"/>
+        </svg>
+      </div>
+      <div class="splash-brand">Orient<span>Aide</span></div>
+      <div class="splash-slogan">« Votre avenir, bien orienté »</div>
+
+      <div style="font-size:14px; color:rgba(255,255,255,.8); font-weight:600; margin-bottom:14px;">Choisissez votre profil</div>
+      <div class="role-grid">
+        <div class="role-card selected" onclick="selectRole('eleve',this)">
+          <div class="ricon">🎓</div>
+          <div class="rname">Élève</div>
+        </div>
+        <div class="role-card" onclick="selectRole('ecole',this)">
+          <div class="ricon">🏛️</div>
+          <div class="rname">École</div>
+        </div>
+        <div class="role-card" onclick="selectRole('admin',this)">
+          <div class="ricon">⚙️</div>
+          <div class="rname">Admin</div>
+        </div>
+      </div>
+      <div class="splash-sub">Sélectionnez votre type de compte</div>
+      <div style="padding: 0 24px; width:100%;">
+        <button class="btn btn-primary" onclick="goToLogin()">Connexion</button>
+        <button class="btn btn-outline" style="margin-top:10px; color:#fff; border-color:rgba(255,255,255,.3); background:rgba(255,255,255,.07);" onclick="goToRegister()">Créer un compte</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       LOGIN
+  ══════════════════════════════════════════ -->
+  <div id="loginScreen" class="screen form-screen">
+    <div class="form-header">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+        <span style="font-size:22px; cursor:pointer; color:#fff;" onclick="showScreen('splash')">←</span>
+        <span style="font-size:22px;">🔐</span>
+      </div>
+      <h2>Connexion</h2>
+      <p id="loginRoleLabel">Espace Élève</p>
+    </div>
+    <div class="form-body">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="votre@email.com">
+      </div>
+      <div class="field">
+        <label>Mot de passe</label>
+        <input type="password" id="loginPassword" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary" onclick="doLogin()">Se connecter</button>
+      <div class="form-switch" style="margin-top:16px;">Pas encore de compte ? <a onclick="goToRegister()">S'inscrire</a></div>
+      <div style="margin-top:20px; padding:12px; background:#FFF0EE; border-radius:10px; font-size:12px; color:var(--red);">
+        <b>Demo rapide :</b><br>
+        Admin → admin@orientaide.ma / admin123<br>
+        Élève → test@mail.ma / 123456 (matricule: ABC123)
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       REGISTER — ELEVE
+  ══════════════════════════════════════════ -->
+  <div id="registerEleve" class="screen form-screen">
+    <div class="form-header">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+        <span style="font-size:22px; cursor:pointer; color:#fff;" onclick="showScreen('splash')">←</span>
+        <span style="font-size:22px;">🎓</span>
+      </div>
+      <h2>Inscription Élève</h2>
+      <p>Créez votre espace d'orientation</p>
+    </div>
+    <div class="form-body">
+      <div class="field"><label>Prénom et Nom</label><input type="text" id="reName" placeholder="Mohamed Alami"></div>
+      <div class="field"><label>Email</label><input type="email" id="reEmail" placeholder="votre@email.ma"></div>
+      <div class="field"><label>Matricule Massar 🇲🇦</label><input type="text" id="reMassar" placeholder="Ex: G123456789" style="text-transform:uppercase;"></div>
+      <div class="field">
+        <label>Niveau scolaire</label>
+        <select id="reNiveau">
+          <option value="">-- Choisir --</option>
+          <option>Terminale BAC Sciences Maths</option>
+          <option>Terminale BAC Sciences Expérimentales</option>
+          <option>Terminale BAC Sciences Économiques</option>
+          <option>Terminale BAC Lettres</option>
+          <option>Terminale BAC STT</option>
+          <option>1ère Bac</option>
+          <option>Tronc Commun</option>
+        </select>
+      </div>
+      <div class="field"><label>Ville</label><input type="text" id="reVille" placeholder="Ex: Casablanca"></div>
+      <div class="field"><label>Mot de passe</label><input type="password" id="rePassword" placeholder="Au moins 6 caractères"></div>
+      <button class="btn btn-primary" onclick="doRegisterEleve()">Créer mon compte</button>
+      <div class="form-switch">Déjà inscrit ? <a onclick="goToLogin()">Se connecter</a></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       REGISTER — ECOLE
+  ══════════════════════════════════════════ -->
+  <div id="registerEcole" class="screen form-screen">
+    <div class="form-header">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+        <span style="font-size:22px; cursor:pointer; color:#fff;" onclick="showScreen('splash')">←</span>
+        <span style="font-size:22px;">🏛️</span>
+      </div>
+      <h2>Inscription École</h2>
+      <p>Partagez vos formations avec les élèves</p>
+    </div>
+    <div class="form-body">
+      <div class="field"><label>Nom de l'établissement</label><input type="text" id="ecName" placeholder="Ex: EMSI Casablanca"></div>
+      <div class="field"><label>Email officiel</label><input type="email" id="ecEmail" placeholder="contact@emsi.ma"></div>
+      <div class="field">
+        <label>Type d'établissement</label>
+        <select id="ecType">
+          <option value="">-- Choisir --</option>
+          <option>Université publique</option>
+          <option>Grande école d'ingénieurs</option>
+          <option>École de commerce</option>
+          <option>École privée</option>
+          <option>CPGE / Classes préparatoires</option>
+          <option>BTS / DUT</option>
+          <option>OFPPT / Formation professionnelle</option>
+        </select>
+      </div>
+      <div class="field"><label>Ville</label><input type="text" id="ecVille" placeholder="Ex: Rabat"></div>
+      <div class="field"><label>Site web (optionnel)</label><input type="url" id="ecSite" placeholder="https://"></div>
+      <div class="field"><label>Mot de passe</label><input type="password" id="ecPassword" placeholder="Au moins 6 caractères"></div>
+      <button class="btn btn-primary" onclick="doRegisterEcole()">Soumettre pour approbation</button>
+      <div class="form-switch">Déjà inscrit ? <a onclick="goToLogin()">Se connecter</a></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       DASHBOARD ÉLÈVE
+  ══════════════════════════════════════════ -->
+  <div id="dashEleve" class="screen">
+    <div class="status-bar"><span>9:41</span><span>●●●</span></div>
+    <!-- tabs: accueil / test / filières / profil -->
+    <div id="eleveTabContent" style="flex:1; overflow:hidden; display:flex; flex-direction:column;"></div>
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="eleveTab('home',this)"><span class="icon">🏠</span>Accueil</button>
+      <button class="nav-item" onclick="eleveTab('test',this)"><span class="icon">📝</span>Test IA</button>
+      <button class="nav-item" onclick="eleveTab('filieres',this)"><span class="icon">📚</span>Filières</button>
+      <button class="nav-item" onclick="eleveTab('profil',this)"><span class="icon">👤</span>Profil</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       DASHBOARD ÉCOLE
+  ══════════════════════════════════════════ -->
+  <div id="dashEcole" class="screen">
+    <div class="status-bar"><span>9:41</span><span>●●●</span></div>
+    <div id="ecoleTabContent" style="flex:1; overflow:hidden; display:flex; flex-direction:column;"></div>
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="ecoleTab('home',this)"><span class="icon">🏠</span>Accueil</button>
+      <button class="nav-item" onclick="ecoleTab('formations',this)"><span class="icon">📋</span>Formations</button>
+      <button class="nav-item" onclick="ecoleTab('ajouter',this)"><span class="icon">➕</span>Ajouter</button>
+      <button class="nav-item" onclick="ecoleTab('profil',this)"><span class="icon">🏛️</span>Profil</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       DASHBOARD ADMIN
+  ══════════════════════════════════════════ -->
+  <div id="dashAdmin" class="screen">
+    <div class="status-bar"><span>9:41</span><span>●●●</span></div>
+    <div id="adminTabContent" style="flex:1; overflow:hidden; display:flex; flex-direction:column;"></div>
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="adminTab('home',this)"><span class="icon">📊</span>Dashboard</button>
+      <button class="nav-item" onclick="adminTab('eleves',this)"><span class="icon">🎓</span>Élèves</button>
+      <button class="nav-item" onclick="adminTab('ecoles',this)"><span class="icon">🏛️</span>Écoles</button>
+      <button class="nav-item" onclick="adminTab('ajouter',this)"><span class="icon">➕</span>Ajouter</button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal-box" id="modalBox">
+    <div class="modal-handle"></div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+// DATA & STATE
+// ══════════════════════════════════════════
+let currentRole = 'eleve';
+let currentUser = null;
+
+function getData(key){ try{ return JSON.parse(localStorage.getItem(key))||null }catch(e){return null} }
+function setData(key,val){ localStorage.setItem(key, JSON.stringify(val)) }
+
+function initDB(){
+  if(!getData('users')){
+    setData('users',[
+      { id:'admin1', role:'admin', name:'Admin OrientAide', email:'admin@orientaide.ma', password:'admin123', status:'approved' },
+      { id:'e1', role:'eleve', name:'Mohammed Alami', email:'test@mail.ma', password:'123456', massar:'ABC123', niveau:'Terminale BAC Sciences Maths', ville:'Casablanca', status:'approved', testDone:false, scores:{} },
+      { id:'ec1', role:'ecole', name:'EMSI Casablanca', email:'emsi@emsi.ma', password:'123456', type:'Grande école d\'ingénieurs', ville:'Casablanca', site:'https://emsi.ma', status:'approved' },
+    ]);
+  }
+  if(!getData('formations')){
+    setData('formations',[
+      { id:'f1', ecoleId:'ec1', ecoleName:'EMSI Casablanca', titre:'Génie Informatique & Réseaux', domaine:'Informatique', duree:'5 ans', acces:'BAC Sciences Maths / Sciences Exp.', description:'Formation d\'ingénieurs spécialisés en développement, réseaux et cybersécurité.', status:'approved' },
+      { id:'f2', ecoleId:'ec1', ecoleName:'EMSI Casablanca', titre:'Data Science & Intelligence Artificielle', domaine:'Informatique', duree:'5 ans', acces:'BAC Sciences Maths', description:'Formation en data science, machine learning et big data.', status:'approved' },
+    ]);
+  }
+}
+initDB();
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function toast(msg, dur=2500){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), dur);
+}
+
+let selectedRole='eleve';
+function selectRole(role, el){
+  selectedRole=role;
+  document.querySelectorAll('.role-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function goToLogin(){
+  currentRole=selectedRole;
+  const labels={'eleve':'Espace Élève','ecole':'Espace École / Université','admin':'Espace Administrateur'};
+  document.getElementById('loginRoleLabel').textContent=labels[currentRole]||'';
+  showScreen('loginScreen');
+}
+function goToRegister(){
+  currentRole=selectedRole;
+  if(currentRole==='admin'){ toast('Les comptes admin sont créés en interne.'); return; }
+  if(currentRole==='ecole') showScreen('registerEcole');
+  else showScreen('registerEleve');
+}
+
+// ══════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════
+function doLogin(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const pwd=document.getElementById('loginPassword').value;
+  if(!email||!pwd){ toast('⚠️ Remplissez tous les champs'); return; }
+  const users=getData('users')||[];
+  const user=users.find(u=>u.email===email && u.password===pwd && u.role===currentRole);
+  if(!user){ toast('❌ Email ou mot de passe incorrect'); return; }
+  currentUser=user;
+  if(user.role==='admin') { renderAdmin(); showScreen('dashAdmin'); }
+  else if(user.role==='ecole') { renderEcole(); showScreen('dashEcole'); }
+  else { renderEleve(); showScreen('dashEleve'); }
+  toast('✅ Connecté — Bienvenue '+user.name.split(' ')[0]+'!');
+}
+
+function doRegisterEleve(){
+  const name=document.getElementById('reName').value.trim();
+  const email=document.getElementById('reEmail').value.trim();
+  const massar=document.getElementById('reMassar').value.trim().toUpperCase();
+  const niveau=document.getElementById('reNiveau').value;
+  const ville=document.getElementById('reVille').value.trim();
+  const pwd=document.getElementById('rePassword').value;
+  if(!name||!email||!massar||!niveau||!ville||!pwd){ toast('⚠️ Remplissez tous les champs'); return; }
+  if(pwd.length<6){ toast('⚠️ Mot de passe trop court'); return; }
+  const users=getData('users')||[];
+  if(users.find(u=>u.email===email)){ toast('❌ Email déjà utilisé'); return; }
+  const newUser={ id:'u'+Date.now(), role:'eleve', name, email, massar, niveau, ville, password:pwd, status:'pending', testDone:false, scores:{} };
+  users.push(newUser); setData('users',users);
+  toast('✅ Compte créé ! En attente d\'approbation admin.');
+  showScreen('loginScreen');
+}
+
+function doRegisterEcole(){
+  const name=document.getElementById('ecName').value.trim();
+  const email=document.getElementById('ecEmail').value.trim();
+  const type=document.getElementById('ecType').value;
+  const ville=document.getElementById('ecVille').value.trim();
+  const site=document.getElementById('ecSite').value.trim();
+  const pwd=document.getElementById('ecPassword').value;
+  if(!name||!email||!type||!ville||!pwd){ toast('⚠️ Remplissez tous les champs'); return; }
+  const users=getData('users')||[];
+  if(users.find(u=>u.email===email)){ toast('❌ Email déjà utilisé'); return; }
+  const newUser={ id:'ec'+Date.now(), role:'ecole', name, email, type, ville, site, password:pwd, status:'pending' };
+  users.push(newUser); setData('users',users);
+  toast('✅ Demande envoyée ! L\'admin examinera votre dossier.');
+  showScreen('loginScreen');
+}
+
+function logout(){
+  currentUser=null;
+  document.querySelectorAll('.nav-item').forEach(n=>{ n.classList.remove('active'); if(n.closest('#dashEleve, #dashEcole, #dashAdmin') && n===n.parentElement.firstElementChild) n.classList.add('active'); });
+  showScreen('splash');
+  toast('👋 Déconnecté');
+}
+
+// ══════════════════════════════════════════
+// ÉLÈVE DASHBOARD
+// ══════════════════════════════════════════
+let eleveCurrentTab='home';
+let testStep=0;
+const questions=[
+  { q:"Quelle activité te correspond le mieux après les cours ?", opts:["Résoudre des problèmes de maths","Dessiner / créer des designs","Aider les autres / bénévolat","Lire et écrire des textes"], domain:["science","art","social","lettres"] },
+  { q:"Quel type de métier t'attire le plus ?", opts:["Ingénieur / Développeur","Médecin / Pharmacien","Entrepreneur / Manager","Juriste / Sociologue"], domain:["informatique","bio","gestion","social"] },
+  { q:"Comment préfères-tu travailler ?", opts:["Seul devant un ordinateur","En équipe sur le terrain","En contact avec des clients","En faisant de la recherche"], domain:["informatique","science","gestion","bio"] },
+  { q:"Quelle matière préfères-tu ?", opts:["Mathématiques / Physique","SVT / Chimie","Économie / Gestion","Français / Philosophie"], domain:["science","bio","gestion","lettres"] },
+  { q:"Quel est ton objectif principal ?", opts:["Devenir ingénieur ou data scientist","Travailler dans la santé","Créer ma propre entreprise","Travailler dans l'humanitaire ou l'enseignement"], domain:["informatique","bio","gestion","social"] },
+];
+let testAnswers=[];
+
+function renderEleve(){ eleveCurrentTab='home'; renderEleveHome(); }
+function eleveTab(tab, el){
+  eleveCurrentTab=tab;
+  document.querySelectorAll('#dashEleve .nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  if(tab==='home') renderEleveHome();
+  else if(tab==='test') renderEleveTest();
+  else if(tab==='filieres') renderEleveFilieres();
+  else if(tab==='profil') renderEleveProfil();
+}
+
+function renderEleveHome(){
+  const u=currentUser;
+  const statusLabel={approved:'✅ Compte approuvé',pending:'⏳ En attente d\'approbation',rejected:'❌ Compte refusé'};
+  const formations=(getData('formations')||[]).filter(f=>f.status==='approved');
+  document.getElementById('eleveTabContent').innerHTML=`
+    <div class="hero-card" style="flex-shrink:0">
+      <div class="hero-avatar">${u.name[0]}</div>
+      <div class="hero-name">Bonjour, ${u.name.split(' ')[0]} 👋</div>
+      <div class="hero-sub">${u.niveau} · ${u.ville}</div>
+      <span class="badge badge-${u.status}">${statusLabel[u.status]||u.status}</span>
+    </div>
+    <div class="scroll-content">
+      ${u.status!=='approved'?`<div style="margin:16px;padding:14px;background:#FFF9E6;border-radius:12px;border-left:4px solid var(--orange);font-size:13px;color:#6D4C00;"><b>⏳ Compte en attente</b><br>L'administrateur doit valider votre matricule Massar avant que vous puissiez accéder à toutes les fonctionnalités.</div>`:''}
+      <div class="stats-row">
+        <div class="stat-card"><div class="sn">${formations.length}</div><div class="sl">Formations</div></div>
+        <div class="stat-card"><div class="sn">${u.testDone?'✅':'—'}</div><div class="sl">Test IA</div></div>
+        <div class="stat-card"><div class="sn">${u.massar}</div><div class="sl">Massar</div></div>
+      </div>
+      <div class="section-title">Actions rapides</div>
+      <div style="padding:0 16px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="card" style="margin:0; cursor:pointer;" onclick="eleveTab('test',document.querySelectorAll('#dashEleve .nav-item')[1])">
+          <div style="font-size:28px; margin-bottom:6px;">🤖</div>
+          <div style="font-size:13px; font-weight:700; color:var(--navy);">Test IA</div>
+          <div style="font-size:11px; color:var(--muted);">Découvrez votre profil</div>
+        </div>
+        <div class="card" style="margin:0; cursor:pointer;" onclick="eleveTab('filieres',document.querySelectorAll('#dashEleve .nav-item')[2])">
+          <div style="font-size:28px; margin-bottom:6px;">📚</div>
+          <div style="font-size:13px; font-weight:700; color:var(--navy);">Filières</div>
+          <div style="font-size:11px; color:var(--muted);">${formations.length} disponibles</div>
+        </div>
+      </div>
+      ${u.testDone&&u.scores?renderScoresBrief(u.scores):''}
+      <div class="section-title">Formations récentes</div>
+      ${formations.slice(0,3).map(f=>`
+        <div class="card">
+          <div class="card-row">
+            <div class="card-icon ci-blue">🏛️</div>
+            <div class="card-info">
+              <div class="card-title">${f.titre}</div>
+              <div class="card-sub">${f.ecoleName} · ${f.duree}</div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+function renderScoresBrief(scores){
+  const top=Object.entries(scores).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  return `<div class="section-title">Mon profil d'orientation</div>
+    <div class="card" style="margin:0 16px 10px;">
+      ${top.map(([d,v])=>`
+        <div class="score-bar" style="margin:8px 0 4px;">
+          <div class="score-label"><span>${d}</span><span>${v}%</span></div>
+          <div class="score-track"><div class="score-fill" style="width:${v}%"></div></div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+function renderEleveTest(){
+  if(currentUser.testDone){
+    renderTestResults();
+    return;
+  }
+  testStep=0; testAnswers=[];
+  renderTestQuestion();
+}
+
+function renderTestQuestion(){
+  const q=questions[testStep];
+  const pct=Math.round((testStep/questions.length)*100);
+  document.getElementById('eleveTabContent').innerHTML=`
+    <div class="top-nav" style="flex-shrink:0">
+      <span class="back-btn" onclick="renderEleveHome(); eleveCurrentTab='home'; document.querySelectorAll('#dashEleve .nav-item')[0].classList.add('active'); document.querySelectorAll('#dashEleve .nav-item')[1].classList.remove('active')">←</span>
+      <h1>Test d'orientation</h1>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div style="padding:8px 16px 0; font-size:12px; color:var(--muted);">Question ${testStep+1} sur ${questions.length}</div>
+    <div class="question-card">
+      <div class="question-text">${q.q}</div>
+      ${q.opts.map((opt,i)=>`
+        <div class="option" id="opt${i}" onclick="selectOpt(${i})">
+          <div class="option-dot"></div>
+          ${opt}
+        </div>
+      `).join('')}
+    </div>
+    <div class="test-nav">
+      ${testStep>0?`<button class="btn btn-outline" style="width:auto; padding:12px 20px;" onclick="testStep--; testAnswers.pop(); renderTestQuestion()">← Précédent</button>`:'<div></div>'}
+      <button class="btn btn-primary" onclick="testNext()" style="${testStep<questions.length-1?'':''}">
+        ${testStep<questions.length-1?'Suivant →':'Voir mes résultats 🎯'}
+      </button>
+    </div>`;
+}
+
+let selectedOpt=-1;
+function selectOpt(i){
+  selectedOpt=i;
+  document.querySelectorAll('.option').forEach((o,idx)=>{ o.classList.toggle('selected', idx===i); });
+}
+function testNext(){
+  if(selectedOpt<0){ toast('⚠️ Choisissez une réponse'); return; }
+  testAnswers.push({ domain:questions[testStep].domain[selectedOpt] });
+  selectedOpt=-1;
+  if(testStep<questions.length-1){ testStep++; renderTestQuestion(); }
+  else { computeTestResult(); }
+}
+
+function computeTestResult(){
+  const counts={};
+  testAnswers.forEach(a=>{ counts[a.domain]=(counts[a.domain]||0)+1; });
+  const total=testAnswers.length;
+  const domainLabels={informatique:'Informatique / IA',science:'Sciences & Ingénierie',bio:'Médecine / Biosciences',gestion:'Gestion / Économie',social:'Sciences Sociales',art:'Arts & Design',lettres:'Lettres & Communication'};
+  const scores={};
+  Object.entries(counts).forEach(([d,n])=>scores[domainLabels[d]||d]=Math.round((n/total)*100));
+  // fill remaining
+  const allDomains=['Informatique / IA','Sciences & Ingénierie','Médecine / Biosciences','Gestion / Économie','Sciences Sociales'];
+  allDomains.forEach(d=>{ if(!scores[d]) scores[d]=Math.round(Math.random()*20); });
+  const users=getData('users')||[];
+  const idx=users.findIndex(u=>u.id===currentUser.id);
+  if(idx>-1){ users[idx].testDone=true; users[idx].scores=scores; setData('users',users); currentUser.testDone=true; currentUser.scores=scores; }
+  renderTestResults();
+}
+
+function renderTestResults(){
+  const scores=currentUser.scores||{};
+  const sorted=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const top=sorted[0]||['—',0];
+  const emojis={'Informatique / IA':'💻','Sciences & Ingénierie':'⚙️','Médecine / Biosciences':'🔬','Gestion / Économie':'📊','Sciences Sociales':'🌍'};
+  const formations=(getData('formations')||[]).filter(f=>f.status==='approved').slice(0,4);
+  document.getElementById('eleveTabContent').innerHTML=`
+    <div class="result-hero" style="flex-shrink:0">
+      <div class="result-badge">${emojis[top[0]]||'🎯'}</div>
+      <div class="result-title">Profil : ${top[0]}</div>
+      <div class="result-sub">Résultats basés sur vos réponses</div>
+    </div>
+    <div class="scroll-content">
+      <div class="section-title">Vos scores par domaine</div>
+      ${sorted.map(([d,v])=>`
+        <div class="score-bar" style="margin:0 16px 10px;">
+          <div class="score-label"><span>${d}</span><span style="color:var(--red);font-weight:700">${v}%</span></div>
+          <div class="score-track"><div class="score-fill" style="width:${v}%"></div></div>
+        </div>
+      `).join('')}
+      <div class="section-title">Filières recommandées</div>
+      <div style="padding:0 16px 4px;">
+        ${formations.map(f=>`<span class="reco-tag">${f.titre}</span>`).join('')}
+      </div>
+      <div style="padding:16px;">
+        <button class="btn btn-primary" onclick="eleveTab('filieres',document.querySelectorAll('#dashEleve .nav-item')[2])">Voir toutes les formations 📚</button>
+      </div>
+    </div>`;
+}
+
+function renderEleveFilieres(){
+  const formations=(getData('formations')||[]).filter(f=>f.status==='approved');
+  const icons={'Informatique':'💻','Data':'📊','Médecine':'🔬','Droit':'⚖️','Commerce':'💼','Ingénierie':'⚙️'};
+  document.getElementById('eleveTabContent').innerHTML=`
+    <div class="top-nav" style="flex-shrink:0"><h1>📚 Guide des Filières</h1></div>
+    <div class="scroll-content">
+      ${formations.length===0?`<div class="empty"><div class="eicon">📭</div><p>Aucune formation disponible pour l'instant.</p></div>`:
+      formations.map(f=>`
+        <div class="card" onclick="showFormationDetail('${f.id}')" style="cursor:pointer;">
+          <div class="card-row">
+            <div class="card-icon ci-blue" style="font-size:22px;">🏛️</div>
+            <div class="card-info">
+              <div class="card-title">${f.titre}</div>
+              <div class="card-sub">${f.ecoleName} · ${f.duree}</div>
+            </div>
+            <span style="color:var(--muted);font-size:18px;">›</span>
+          </div>
+          <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="chip chip-blue">${f.domaine}</span>
+            <span class="chip chip-green">${f.acces.substring(0,30)}${f.acces.length>30?'…':''}</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+function showFormationDetail(fid){
+  const f=(getData('formations')||[]).find(x=>x.id===fid);
+  if(!f) return;
+  openModal(`
+    <div class="modal-title">📋 ${f.titre}</div>
+    <div style="font-size:13px; color:var(--muted); margin-bottom:14px;">${f.ecoleName}</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+      <span class="chip chip-blue">📍 ${f.domaine}</span>
+      <span class="chip chip-orange">⏱ ${f.duree}</span>
+    </div>
+    <div style="font-size:13px; font-weight:700; color:var(--navy); margin-bottom:4px;">Conditions d'accès</div>
+    <div style="font-size:13px; color:var(--text); margin-bottom:14px; line-height:1.5;">${f.acces}</div>
+    <div style="font-size:13px; font-weight:700; color:var(--navy); margin-bottom:4px;">Description</div>
+    <div style="font-size:13px; color:var(--text); line-height:1.6;">${f.description}</div>
+    <button class="btn btn-primary" style="margin-top:20px;" onclick="closeModal()">Fermer</button>
+  `);
+}
+
+function renderEleveProfil(){
+  const u=currentUser;
+  const statusColor={approved:'var(--green)',pending:'var(--orange)',rejected:'var(--red)'};
+  document.getElementById('eleveTabContent').innerHTML=`
+    <div class="top-nav" style="flex-shrink:0"><h1>Mon Profil</h1></div>
+    <div class="scroll-content">
+      <div style="text-align:center; padding:24px 16px 10px;">
+        <div style="width:72px;height:72px;border-radius:50%;background:var(--red);color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">${u.name[0]}</div>
+        <div style="font-size:18px;font-weight:700;color:var(--navy);">${u.name}</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:3px;">${u.email}</div>
+        <span class="badge" style="background:${statusColor[u.status]};color:#fff;margin-top:8px;display:inline-block;">${u.status==='approved'?'✅ Approuvé':u.status==='pending'?'⏳ En attente':'❌ Refusé'}</span>
+      </div>
+      <div class="card">
+        ${[['🪪 Matricule Massar',u.massar],['📚 Niveau',u.niveau],['📍 Ville',u.ville]].map(([l,v])=>`
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #F5F5F5;font-size:13px;">
+            <span style="color:var(--muted);">${l}</span><span style="font-weight:600;color:var(--navy);">${v}</span>
+          </div>
+        `).join('')}
+        <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:13px;">
+          <span style="color:var(--muted);">📝 Test IA</span><span style="font-weight:600;color:${u.testDone?'var(--green)':'var(--orange)'};">${u.testDone?'Complété ✅':'Non réalisé'}</span>
+        </div>
+      </div>
+      <div style="padding:0 16px; margin-top:10px;">
+        <button class="btn btn-outline" onclick="logout()" style="color:var(--red);border-color:var(--red);">🚪 Déconnexion</button>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════
+// ÉCOLE DASHBOARD
+// ══════════════════════════════════════════
+function renderEcole(){ ecoleCurrentTab='home'; renderEcoleHome(); }
+let ecoleCurrentTab='home';
+function ecoleTab(tab, el){
+  ecoleCurrentTab=tab;
+  document.querySelectorAll('#dashEcole .nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  if(tab==='home') renderEcoleHome();
+  else if(tab==='formations') renderEcoleFormations();
+  else if(tab==='ajouter') renderEcoleAjouter();
+  else if(tab==='profil') renderEcoleProfil();
+}
+
+function renderEcoleHome(){
+  const u=currentUser;
+  const myForms=(getData('formations')||[]).filter(f=>f.ecoleId===u.id);
+  const approved=myForms.filter(f=>f.status==='approved').length;
+  const pending=myForms.filter(f=>f.status==='pending').length;
+  document.getElementById('ecoleTabContent').innerHTML=`
+    <div class="hero-card" style="flex-shrink:0">
+      <div class="hero-avatar">🏛️</div>
+      <div class="hero-name">${u.name}</div>
+      <div class="hero-sub">${u.type} · ${u.ville}</div>
+      <span class="badge badge-${u.status}">${u.status==='approved'?'✅ Établissement vérifié':u.status==='pending'?'⏳ En attente d\'approbation':'❌ Refusé'}</span>
+    </div>
+    <div class="scroll-content">
+      <div class="stats-row">
+        <div class="stat-card"><div class="sn">${myForms.length}</div><div class="sl">Formations</div></div>
+        <div class="stat-card"><div class="sn" style="color:var(--green)">${approved}</div><div class="sl">Approuvées</div></div>
+        <div class="stat-card"><div class="sn" style="color:var(--orange)">${pending}</div><div class="sl">En attente</div></div>
+      </div>
+      ${u.status!=='approved'?`<div style="margin:16px;padding:14px;background:#FFF9E6;border-radius:12px;border-left:4px solid var(--orange);font-size:13px;color:#6D4C00;"><b>⏳ En attente de validation</b><br>L'administrateur doit approuver votre établissement avant que vos formations soient visibles.</div>`:''}
+      <div class="section-title">Mes formations récentes</div>
+      ${myForms.length===0?`<div class="empty"><div class="eicon">📭</div><p>Aucune formation ajoutée.<br>Commencez par en ajouter une !</p></div>`:
+      myForms.slice(0,4).map(f=>`
+        <div class="card">
+          <div class="card-row">
+            <div class="card-icon ci-blue">📋</div>
+            <div class="card-info">
+              <div class="card-title">${f.titre}</div>
+              <div class="card-sub">${f.domaine} · ${f.duree}</div>
+            </div>
+            <span class="chip chip-${f.status==='approved'?'green':f.status==='pending'?'orange':'red'}">${f.status==='approved'?'✅':f.status==='pending'?'⏳':'❌'}</span>
+          </div>
+        </div>
+      `).join('')}
+      <div style="padding:0 16px;">
+        <button class="btn btn-primary" onclick="ecoleTab('ajouter',document.querySelectorAll('#dashEcole .nav-item')[2])">➕ Ajouter une formation</button>
+      </div>
+    </div>`;
+}
+
+function renderEcoleFormations(){
+  const myForms=(getData('formations')||[]).filter(f=>f.ecoleId===currentUser.id);
+  document.getElementById('ecoleTabContent').innerHTML=`
+    <div class="top-nav" style="flex-shrink:0"><h1>📋 Mes Formations</h1></div>
+    <div class="scroll-content">
+      ${myForms.length===0?`<div class="empty"><div class="eicon">📭</div><p>Aucune formation pour l'instant.</p></div>`:
+      myForms.map(f=>`
+        <div class="card">
+          <div class="card-row">
+            <div class="card-icon ci-blue">📋</div>
+            <div class="card-info">
+              <div class="card-title">${f.titre}</div>
+              <div class="card-sub">${f.domaine} · ${f.duree}</div>
+            </div>
+            <span class="chip chip-${f.status==='approved'?'green':f.status==='pending'?'orange':'red'}">${f.status==='approved'?'Approuvée':f.status==='pending'?'En attente':'Refusée'}</span>
+          </div>
+          <div style="margin-top:8px; font-size:12px; color:var(--muted); line-height:1.5;">${f.description.substring(0,80)}${f.description.length>80?'…':''}</div>
+          <div style="margin-top:8px;">
+            <button class="btn btn-danger btn-sm" onclick="deleteFormation('${f.id}')">🗑 Supprimer</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+function deleteFormation(fid){
+  let formations=getData('formations')||[];
+  formations=formations.filter(f=>f.id!==fid);
+  setData('formations',formations);
+  toast('🗑 Formation supprimée'); renderEcoleFormations();
+}
+
+function renderEcoleAjouter(){
+  document.getElementById('ecoleTabContent').innerHTML=`
+    <div class="top-nav" style="flex-shrink:0">
+      <span class="back-btn" onclick="ecoleTab('home',document.querySelectorAll('#dashEcole .nav-item')[0])">←</span>
+      <h1>➕ Nouvelle Formation</h1>
+    </div>
+    <div class="scroll-content" style="padding:16px 16px 80px;">
+      <div class="field"><label>Intitulé de la formation</label><input type="text" id="fTitre" placeholder="Ex: Génie Informatique"></div>
+      <div class="field"><label>Domaine</label>
+        <select id="fDomaine">
+          <option value="">-- Choisir --</option>
+          <option>Informatique</option><option>Data Science / IA</option><option>Ingénierie</option>
+          <option>Médecine / Santé</option><option>Droit</option><option>Commerce / Gestion</option>
+          <option>Sciences Humaines</option><option>Architecture</option><option>Agronomie</option>
+        </select>
+      </div>
+      <div class="field"><label>Durée</label>
+        <select id="fDuree">
+          <option value="">-- Choisir --</option>
+          <option>2 ans (BTS/DUT)</option><option>3 ans (Licence)</option>
+          <option>5 ans (Master / Ingénieur)</option><option>6 ans (Médecine)</option>
+        </select>
+      </div>
+      <div class="field"><label>Conditions d'accès</label><input type="text" id="fAcces" placeholder="Ex: BAC Sciences Maths, concours d'entrée"></div>
+      <div class="field"><label>Description</label><textarea id="fDescription" placeholder="Décrivez la formation, les débouchés..."></textarea></div>
+      <button class="btn btn-primary" onclick="doAddFormation()">📤 Soumettre pour validation</button>
+    </div>`;
+}
+
+function doAddFormation(){
+  const titre=document.getElementById('fTitre').value.trim();
+  const domaine=document.getElementById('fDomaine').value;
+  const duree=document.getElementById('fDuree').value;
+  const acces=document.getElementById('fAcces').value.trim();
+  const description=document.getElementById('fDescription').value.trim();
+  if(!titre||!domaine||!duree||!acces||!description){ toast('⚠️ Remplissez tous les champs'); return; }
+  const formations=getData('formations')||[];
+  formations.push({ id:'f'+Date.now(), ecoleId:currentUser.id, ecoleName:currentUser.name, titre, domaine, duree, acces, description, status:'pending' });
+  setData('formations',formations);
+  toast('✅ Formation soumise ! En attente de validation.');
+  ecoleTab('formations',document.querySelectorAll('#dashEcole .nav-item')[1]);
+}
+
+function renderEcoleProfil(){
+  const u=currentUser;
+  document.getElementById('ecoleTabContent').innerHTML=`
+    <div class="top-nav" style="flex-shrink:0"><h1>🏛️ Mon Établissement</h1></div>
+    <div class="scroll-content">
+      <div style="text-align:center; padding:24px 16px 10px;">
+        <div style="width:72px;height:72px;border-radius:50%;background:var(--navy);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">🏛️</div>
+        <div style="font-size:18px;font-weight:700;color:var(--navy);">${u.name}</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:3px;">${u.email}</div>
+      </div>
+      <div class="card">
+        ${[['🏷️ Type',u.type],['📍 Ville',u.ville],['🌐 Site web',u.site||'—']].map(([l,v])=>`
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #F5F5F5;font-size:13px;">
+            <span style="color:var(--muted);">${l}</span><span style="font-weight:600;color:var(--navy);">${v}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div style="padding:0 16px; margin-top:10px;">
+        <button class="btn btn-outline" onclick="logout()" style="color:var(--red);border-color:var(--red);">🚪 Déconnexion</button>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════
+// ADMIN DASHBOARD
+// ══════════════════════════════════════════
+let adminCurrentTab='home';
+function renderAdmin(){ adminCurrentTab='home'; renderAdminHome(); }
+function adminTab(tab, el){
+  adminCurrentTab=tab;
+  document.querySelectorAll('#dashAdmin .nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  if(tab==='home') renderAdminHome();
+  else if(tab==='eleves') renderAdminEleves();
+  else if(tab==='ecoles') renderAdminEcoles();
+  else if(tab==='ajouter') renderAdminAjouter();
+}
+
+function renderAdminHome(){
+  const users=getData('users')||[];
+  const eleves=users.filter(u=>u.role==='eleve');
+  const ecoles=users.filter(u=>u.role==='ecole');
+  const formations=getData('formations')||[];
+  const pendingE=eleves.filter(u=>u.status==='pending').length;
+  const pendingEc=ecoles.filter(u=>u.status==='pending').length;
+  const pendingF=formations.filter(f=>f.status==='pending').length;
+  document.getElementById('adminTabContent').innerHTML=`
+    <div class="hero-card" style="flex-shrink:0">
+      <div class="hero-avatar">⚙️</div>
+      <div class="hero-name">Tableau de Bord Admin</div>
+      <div class="hero-sub">OrientAide — Gestion centrale</div>
+    </div>
+    <div class="scroll-content">
+      <div class="stats-row">
+        <div class="stat-card"><div class="sn">${eleves.length}</div><div class="sl">Élèves</div></div>
+        <div class="stat-card"><div class="sn">${ecoles.length}</div><div class="sl">Écoles</div></div>
+        <div class="stat-card"><div class="sn">${formations.length}</div><div class="sl">Formations</div></div>
+      </div>
+      ${(pendingE+pendingEc+pendingF)>0?`
+        <div class="section-title">⏳ En attente d'approbation</div>
+        ${pendingE>0?`<div class="card" style="cursor:pointer;" onclick="adminTab('eleves',document.querySelectorAll('#dashAdmin .nav-item')[1])"><div class="card-row"><div class="card-icon ci-red">🎓</div><div class="card-info"><div class="card-title">${pendingE} élève(s) à valider</div><div class="card-sub">Vérifier les matricules Massar</div></div><span style="font-size:18px;color:var(--muted)">›</span></div></div>`:''}
+        ${pendingEc>0?`<div class="card" style="cursor:pointer;" onclick="adminTab('ecoles',document.querySelectorAll('#dashAdmin .nav-item')[2])"><div class="card-row"><div class="card-icon ci-blue">🏛️</div><div class="card-info"><div class="card-title">${pendingEc} école(s) à valider</div><div class="card-sub">Approuver les établissements</div></div><span style="font-size:18px;color:var(--muted)">›</span></div></div>`:''}
+        ${pendingF>0?`<div class="card" style="cursor:pointer;" onclick="adminTab('ecoles',document.querySelectorAll('#dashAdmin .nav-item')[2])"><div class="card-row"><div class="card-icon ci-orange">📋</div><div class="card-info"><div class="card-title">${pendingF} formation(s) à valider</div><div class="card-sub">Approuver les formations</div></div><span style="font-size:18px;color:var(--muted)">›</span></div></div>`:''}
+      `:`<div class="section-title">✅ Tout à jour</div><div class="empty" style="padding:20px;"><div class="eicon">🎉</div><p>Aucune demande en attente.</p></div>`}
+      <div class="section-title">Statistiques</div>
+      ${[['✅ Élèves approuvés',eleves.filter(u=>u.status==='approved').length,'ci-green'],['✅ Écoles approuvées',ecoles.filter(u=>u.status==='approved').length,'ci-green'],['✅ Formations publiées',formations.filter(f=>f.status==='approved').length,'ci-green']].map(([l,v,c])=>`
+        <div class="card"><div class="card-row"><div class="card-icon ${c}">📈</div><div class="card-info"><div class="card-title">${l}</div></div><b style="color:var(--green);font-size:18px;">${v}</b></div></div>
+      `).join('')}
+      <div style="padding:0 16px; margin-top:4px;">
+        <button class="btn btn-outline" onclick="logout()" style="color:var(--red);border-color:var(--red);">🚪 Déconnexion</button>
+      </div>
+    </div>`;
+}
+
+function renderAdminEleves(){
+  const eleves=(getData('users')||[]).filter(u=>u.role==='eleve');
+  document.getElementById('adminTabContent').innerHTML=`
+    <div class="top-nav" style="flex-shrink:0"><h1>🎓 Gestion Élèves</h1></div>
+    <div class="scroll-content">
+      ${eleves.length===0?`<div class="empty"><div class="eicon">🎓</div><p>Aucun élève inscrit.</p></div>`:
+      eleves.map(u=>`
+        <div class="user-row">
+          <div class="user-av">${u.name[0]}</div>
+          <div class="user-info">
+            <div class="user-name">${u.name}</div>
+            <div class="user-detail">Massar: ${u.massar} · ${u.niveau.substring(0,25)}</div>
+          </div>
+          <div class="user-actions">
+            ${u.status==='pending'?`
+              <button class="btn btn-green btn-sm" onclick="approveUser('${u.id}')">✓</button>
+              <button class="btn btn-danger btn-sm" onclick="rejectUser('${u.id}')">✗</button>
+            `:`<span class="chip chip-${u.status==='approved'?'green':'red'}">${u.status==='approved'?'✅ OK':'❌'}</span>`}
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+function renderAdminEcoles(){
+  const ecoles=(getData('users')||[]).filter(u=>u.role==='ecole');
+  const formations=getData('formations')||[];
+  document.getElementById('adminTabContent').innerHTML=`
+    <div class="top-nav" style="flex-shrink:0"><h1>🏛️ Écoles & Formations</h1></div>
+    <div class="scroll-content">
+      <div class="section-title">Établissements</div>
+      ${ecoles.map(u=>`
+        <div class="user-row">
+          <div class="user-av" style="background:var(--navy);">🏛️</div>
+          <div class="user-info">
+            <div class="user-name">${u.name}</div>
+            <div class="user-detail">${u.type} · ${u.ville}</div>
+          </div>
+          <div class="user-actions">
+            ${u.status==='pending'?`
+              <button class="btn btn-green btn-sm" onclick="approveUser('${u.id}')">✓</button>
+              <button class="btn btn-danger btn-sm" onclick="rejectUser('${u.id}')">✗</button>
+            `:`<span class="chip chip-${u.status==='approved'?'green':'red'}">${u.status==='approved'?'✅':'❌'}</span>`}
+          </div>
+        </div>
+      `).join('')}
+      <div class="section-title">Formations soumises</div>
+      ${formations.length===0?`<div class="empty"><div class="eicon">📭</div><p>Aucune formation.</p></div>`:
+      formations.map(f=>`
+        <div class="card">
+          <div class="card-row">
+            <div class="card-icon ci-blue">📋</div>
+            <div class="card-info">
+              <div class="card-title">${f.titre}</div>
+              <div class="card-sub">${f.ecoleName} · ${f.domaine}</div>
+            </div>
+            <span class="chip chip-${f.status==='approved'?'green':f.status==='pending'?'orange':'red'}">${f.status==='approved'?'✅':f.status==='pending'?'⏳':'❌'}</span>
+          </div>
+          ${f.status==='pending'?`<div class="card-actions">
+            <button class="btn btn-green btn-sm" onclick="approveFormation('${f.id}')">✓ Approuver</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectFormation('${f.id}')">✗ Refuser</button>
+          </div>`:''}
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+function approveUser(uid){
+  const users=getData('users')||[];
+  const idx=users.findIndex(u=>u.id===uid);
+  if(idx>-1){ users[idx].status='approved'; setData('users',users); }
+  toast('✅ Compte approuvé !');
+  if(adminCurrentTab==='eleves') renderAdminEleves();
+  else renderAdminEcoles();
+}
+function rejectUser(uid){
+  const users=getData('users')||[];
+  const idx=users.findIndex(u=>u.id===uid);
+  if(idx>-1){ users[idx].status='rejected'; setData('users',users); }
+  toast('❌ Compte refusé.');
+  if(adminCurrentTab==='eleves') renderAdminEleves();
+  else renderAdminEcoles();
+}
+function approveFormation(fid){
+  const formations=getData('formations')||[];
+  const idx=formations.findIndex(f=>f.id===fid);
+  if(idx>-1){ formations[idx].status='approved'; setData('formations',formations); }
+  toast('✅ Formation approuvée !'); renderAdminEcoles();
+}
+function rejectFormation(fid){
+  const formations=getData('formations')||[];
+  const idx=formations.findIndex(f=>f.id===fid);
+  if(idx>-1){ formations[idx].status='rejected'; setData('formations',formations); }
+  toast('❌ Formation refusée.'); renderAdminEcoles();
+}
+
+function renderAdminAjouter(){
+  document.getElementById('adminTabContent').innerHTML=`
+    <div class="top-nav" style="flex-shrink:0">
+      <span class="back-btn" onclick="adminTab('home',document.querySelectorAll('#dashAdmin .nav-item')[0])">←</span>
+      <h1>➕ Ajouter un Établissement</h1>
+    </div>
+    <div class="scroll-content" style="padding:16px 16px 80px;">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">L'administrateur peut ajouter directement un établissement partenaire sans validation externe.</div>
+      <div class="field"><label>Nom de l'établissement</label><input type="text" id="adName" placeholder="Ex: Université Hassan II"></div>
+      <div class="field"><label>Email officiel</label><input type="email" id="adEmail" placeholder="contact@uh2.ma"></div>
+      <div class="field"><label>Type</label>
+        <select id="adType">
+          <option value="">-- Choisir --</option>
+          <option>Université publique</option><option>Grande école d'ingénieurs</option>
+          <option>École de commerce</option><option>École privée</option>
+          <option>CPGE</option><option>BTS / DUT</option><option>OFPPT</option>
+        </select>
+      </div>
+      <div class="field"><label>Ville</label><input type="text" id="adVille" placeholder="Ex: Casablanca"></div>
+      <div class="field"><label>Site web</label><input type="url" id="adSite" placeholder="https://"></div>
+      <button class="btn btn-primary" onclick="doAdminAddEtab()">✅ Ajouter et approuver directement</button>
+    </div>`;
+}
+
+function doAdminAddEtab(){
+  const name=document.getElementById('adName').value.trim();
+  const email=document.getElementById('adEmail').value.trim();
+  const type=document.getElementById('adType').value;
+  const ville=document.getElementById('adVille').value.trim();
+  const site=document.getElementById('adSite').value.trim();
+  if(!name||!email||!type||!ville){ toast('⚠️ Remplissez tous les champs'); return; }
+  const users=getData('users')||[];
+  if(users.find(u=>u.email===email)){ toast('❌ Email déjà utilisé'); return; }
+  users.push({ id:'ec'+Date.now(), role:'ecole', name, email, type, ville, site, password:'admin_added', status:'approved' });
+  setData('users',users);
+  toast('✅ Établissement ajouté et approuvé !');
+  adminTab('ecoles',document.querySelectorAll('#dashAdmin .nav-item')[2]);
+}
+
+// ══════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════
+function openModal(html){
+  document.getElementById('modalContent').innerHTML=html;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(e){
+  if(!e||e.target===document.getElementById('modal'))
+    document.getElementById('modal').classList.remove('open');
+}
+
+// time update
+function tick(){
+  const now=new Date();
+  const t=`${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  document.querySelectorAll('.status-bar span:first-child').forEach(el=>el.textContent=t);
+}
+tick(); setInterval(tick,10000);
+</script>
+</body>
+</html>
